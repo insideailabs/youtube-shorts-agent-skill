@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "inside-labs-b2b-leads": {
+      "url": "https://mcp.apify.com/?actors=insideai/google-maps-deep-email-combo,insideai/google-maps-email-scraper,insideai/deep-website-email-extractor,insideai/linkedin-b2b-email-finder,insideai/social-media-email-finder,insideai/instagram-email-scraper,insideai/tiktok-email-scraper,insideai/youtube-channel-email-scraper,insideai/facebook-email-scraper,insideai/twitter-x-email-scraper,insideai/tiktok-comments-fast-scraper,insideai/instagram-profile-fast-scraper,insideai/tiktok-instagram-fast-scraper",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_API_TOKEN"
+      }
+    }
+  }
+}

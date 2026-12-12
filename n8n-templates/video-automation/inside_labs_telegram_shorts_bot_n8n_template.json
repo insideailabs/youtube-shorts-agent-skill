@@ -1,0 +1,908 @@
+{
+  "name": "Inside Labs — AI Video to Telegram Bot (Async Anti-Timeout for Actors #14, #15, #16)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Inside Labs — AI Viral Shorts / Podcast VOD / Top-N Compilation to Telegram (+ Optional Zernio / Tebar)\n\n**Works with ALL 3 Inside Labs Cloud Video Actors (zero timeout, 3-Layer Anti-Animation Guard ON by default!):**\n- **#14 (`insideai~ai-viral-shorts-auto-editor`):** `viral_facts_multishot`, `reaction_shorts`, `hybrid_storytelling`\n- **#15 (`insideai~ai-podcast-vod-clipper`):** Long podcasts -> Shorts (auto 8192 MB / 2700s)\n- **#16 (`insideai~ai-top-compilation-maker`):** Top 3-10 countdowns & synced-lyric music covers\n\n### 2-Minute Beginner Setup (NO JSON Editing Required!):\n1. Double-click **`1. Bot & Actor Config`** — you will see simple labeled form boxes!\n2. Paste ONLY 4 boxes to start:\n   - **`apifyToken`** (Apify Console -> Settings -> API & Integrations, free $5/mo starter)\n   - **`geminiApiKey`** (https://aistudio.google.com/apikey)\n   - **`telegramBotToken`** (from @BotFather) & **`telegramChatId`** (from @userinfobot)\n3. Choose your source (zero JSON needed):\n   - **Auto-find by niche:** leave `videoUrls` blank, set `niche` + `sourcePlatform` (`auto`, `tiktok`, or `youtube_shorts`).\n   - **Use your own video link(s):** paste 1 URL (or comma-separated URLs) into **`videoUrls`** (YouTube, TikTok, public RedNote share link, or direct .mp4).\n4. Pick **`language`** (`en`/`id`/`es`/etc.) & **`stage`** (`full` or `discover_only` for $0.002 raw preview) -> click **Execute workflow**!\n\nNeed $0/video local GPU rendering + direct YouTube OAuth + 15-min copyright check? https://insideai.online/agents",
+        "height": 620,
+        "width": 660,
+        "color": 4
+      },
+      "id": "note-tg-bot-guide",
+      "name": "Sticky Note — Setup Guide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        -490
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual-tg",
+      "name": "Manual Trigger (Test Now)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 12
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule-tg",
+      "name": "Daily Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-apify",
+              "name": "apifyToken",
+              "value": "PASTE_YOUR_APIFY_API_TOKEN",
+              "type": "string"
+            },
+            {
+              "id": "f-gemini",
+              "name": "geminiApiKey",
+              "value": "PASTE_YOUR_GEMINI_API_KEY",
+              "type": "string"
+            },
+            {
+              "id": "f-tg-tok",
+              "name": "telegramBotToken",
+              "value": "PASTE_YOUR_TELEGRAM_BOT_TOKEN",
+              "type": "string"
+            },
+            {
+              "id": "f-tg-chat",
+              "name": "telegramChatId",
+              "value": "PASTE_YOUR_TELEGRAM_CHAT_ID",
+              "type": "string"
+            },
+            {
+              "id": "f-actor",
+              "name": "actorSlug",
+              "value": "insideai~ai-viral-shorts-auto-editor",
+              "type": "string"
+            },
+            {
+              "id": "f-preset",
+              "name": "preset",
+              "value": "viral_facts_multishot",
+              "type": "string"
+            },
+            {
+              "id": "f-niche",
+              "name": "niche",
+              "value": "amazing ocean wildlife facts",
+              "type": "string"
+            },
+            {
+              "id": "f-platform",
+              "name": "sourcePlatform",
+              "value": "auto",
+              "type": "string"
+            },
+            {
+              "id": "f-urls",
+              "name": "videoUrls",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f-lang",
+              "name": "language",
+              "value": "en",
+              "type": "string"
+            },
+            {
+              "id": "f-stage",
+              "name": "stage",
+              "value": "full",
+              "type": "string"
+            },
+            {
+              "id": "f-wm",
+              "name": "watermarkText",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f-groq",
+              "name": "groqApiKey",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f-social",
+              "name": "socialPublisher",
+              "value": "none",
+              "type": "string"
+            },
+            {
+              "id": "f-adv",
+              "name": "advancedOverridesJson",
+              "value": "{}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-bot-config",
+      "name": "1. Bot & Actor Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -60,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json || {};\nlet adv = {};\nif (typeof raw.advancedOverridesJson === 'string' && raw.advancedOverridesJson.trim()) {\n  try {\n    const parsed = JSON.parse(raw.advancedOverridesJson);\n    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) adv = parsed;\n  } catch (e) {\n    throw new Error('Invalid JSON in advancedOverridesJson: ' + e.message);\n  }\n} else if (raw.advancedOverridesJson && typeof raw.advancedOverridesJson === 'object') {\n  adv = raw.advancedOverridesJson;\n}\nconst cfg = { ...raw, ...adv };\n\n// Normalize beginner-friendly plain string OR JSON array for videoUrls\nconst parseUrlList = (val) => {\n  if (Array.isArray(val)) {\n    return val.map((u) => String(u || '').trim()).filter(Boolean);\n  }\n  if (typeof val === 'string' && val.trim()) {\n    return val\n      .split(/[\\r\\n,;]+/)\n      .map((u) => u.trim())\n      .filter((u) => /^https?:\\/\\//i.test(u));\n  }\n  return [];\n};\n\nconst parsedVideoUrls = parseUrlList(cfg.videoUrls);\nif (!parsedVideoUrls.length && typeof cfg.videoUrl === 'string' && cfg.videoUrl.trim()) {\n  parsedVideoUrls.push(...parseUrlList(cfg.videoUrl));\n}\n\n// Normalize beginner-friendly sourcePlatform ('auto' | 'tiktok' | 'youtube_shorts') -> preferredPlatforms\nconst normalizePlatforms = (prefVal, singleVal) => {\n  const allowed = new Set(['tiktok', 'youtube_shorts']);\n  const out = [];\n  const pushToken = (tok) => {\n    const t = String(tok || '').trim().toLowerCase();\n    if (!t || t === 'auto' || t === 'all' || t === 'default') return;\n    const mapped = t === 'youtube' || t === 'yt' || t === 'shorts' ? 'youtube_shorts' : (t === 'tt' ? 'tiktok' : t);\n    if (allowed.has(mapped) && !out.includes(mapped)) out.push(mapped);\n  };\n  if (Array.isArray(prefVal)) {\n    prefVal.forEach(pushToken);\n  } else if (typeof prefVal === 'string' && prefVal.trim()) {\n    prefVal.split(/[\\s,;]+/).forEach(pushToken);\n  }\n  if (!out.length && typeof singleVal === 'string' && singleVal.trim()) {\n    singleVal.split(/[\\s,;]+/).forEach(pushToken);\n  }\n  return out;\n};\n\nconst preferredPlatforms = normalizePlatforms(cfg.preferredPlatforms, cfg.sourcePlatform);\n\nconst actorSlug = String(cfg.actorSlug || 'insideai~ai-viral-shorts-auto-editor').trim();\nconst isVod = actorSlug.includes('podcast-vod') || actorSlug === 'qpvJj8VMUIIPPvAtG';\nconst isComp = actorSlug.includes('top-compilation') || actorSlug === '9j6bAxGfcEUYh51F7';\nconst stage = String(cfg.stage || 'full').trim().toLowerCase();\n\nlet memoryMb = 4096;\nlet timeoutSecs = 1800;\nif (isVod && stage === 'analyze_only') {\n  memoryMb = 4096;\n  timeoutSecs = 600;\n} else if (isVod) {\n  memoryMb = 8192;\n  timeoutSecs = 2700;\n} else if (stage === 'discover_only') {\n  memoryMb = 1024;\n  timeoutSecs = 300;\n}\n\nconst actorInput = {\n  stage,\n  allowAnimation: Boolean(cfg.allowAnimation),\n  mode: cfg.mode || (parsedVideoUrls.length ? 'url' : 'niche_auto_source'),\n  niche: cfg.niche || 'amazing ocean wildlife facts',\n  language: cfg.language || 'en',\n  targetAudience: cfg.targetAudience || (String(cfg.language || 'en').toLowerCase() === 'id' ? 'Indonesia' : 'Global'),\n  geminiApiKey: String(cfg.geminiApiKey || '').trim(),\n  backgroundMode: cfg.backgroundMode || 'preset_default',\n  titleOverlayEnabled: cfg.titleOverlayEnabled !== false,\n  titleTemplate: cfg.titleTemplate || 'preset_default',\n  titleFontFamily: cfg.titleFontFamily || 'preset_default',\n  captionStyle: cfg.captionStyle || 'preset_default',\n  captionFontFamily: cfg.captionFontFamily || 'preset_default',\n  ttsGender: cfg.ttsGender || 'preset_default',\n  ttsVoice: cfg.ttsVoice || 'preset_default',\n};\n\nconst setIfStr = (key, val) => {\n  if (typeof val === 'string' && val.trim() !== '') actorInput[key] = val.trim();\n};\nconst setIfNum = (key, val) => {\n  if (val !== null && val !== undefined && val !== '' && !Number.isNaN(Number(val))) actorInput[key] = Number(val);\n};\n\nsetIfStr('customLanguage', cfg.customLanguage);\nsetIfStr('geminiFallbackApiKeys', cfg.geminiFallbackApiKeys);\nsetIfStr('groqApiKey', cfg.groqApiKey);\nsetIfStr('backgroundColor', cfg.backgroundColor);\nsetIfStr('templateImageUrl', cfg.templateImageUrl);\nsetIfNum('topTemplatePct', cfg.topTemplatePct);\nsetIfNum('bottomTemplatePct', cfg.bottomTemplatePct);\nsetIfStr('titleBgColor', cfg.titleBgColor);\nsetIfStr('titleFontColor', cfg.titleFontColor);\nsetIfNum('titlePositionPct', cfg.titlePositionPct);\nsetIfStr('captionColor', cfg.captionColor);\nsetIfStr('captionTextColor', cfg.captionTextColor);\nsetIfNum('captionFontSize', cfg.captionFontSize);\nsetIfStr('watermarkText', cfg.watermarkText);\nsetIfStr('contentPrompt', cfg.contentPrompt);\n\nif (Array.isArray(cfg.sourceChannels) && cfg.sourceChannels.length) actorInput.sourceChannels = cfg.sourceChannels;\nif (parsedVideoUrls.length) actorInput.videoUrls = parsedVideoUrls;\nif (!isVod && preferredPlatforms.length) actorInput.preferredPlatforms = preferredPlatforms;\n\nif (isVod) {\n  setIfStr('manifestUrl', cfg.manifestUrl);\n  setIfStr('selectedMoments', cfg.selectedMoments);\n  actorInput.maxClips = Number(cfg.maxClips || 1);\n  actorInput.minClipSeconds = Number(cfg.minClipSeconds || 15);\n  actorInput.maxClipSeconds = Number(cfg.maxClipSeconds || 60);\n  actorInput.framing = cfg.framing || 'speaker';\n  actorInput.outputFormat = cfg.outputFormat || 'shorts';\n  actorInput.outputMode = cfg.outputMode || 'separate';\n  actorInput.captionEnabled = cfg.captionEnabled !== false;\n} else if (isComp) {\n  setIfNum('discoverCount', cfg.discoverCount || 10);\n  actorInput.clipCount = Number(cfg.clipCount || 3);\n  actorInput.clipDurationSec = Number(cfg.clipDurationSec || 15);\n  actorInput.smartCutEnabled = cfg.smartCutEnabled !== false;\n  actorInput.lyricCaptions = cfg.lyricCaptions || 'auto';\n  setIfStr('compilationTitle', cfg.compilationTitle);\n  setIfStr('rankNumberColor', cfg.rankNumberColor);\n  setIfStr('backsoundUrl', cfg.backsoundUrl);\n  if (typeof cfg.showRankNumber === 'boolean') {\n    actorInput.showRankNumber = cfg.showRankNumber;\n  } else {\n    const isMusic = /music|cover|song|singer|vocal|acoustic|lagu|musik/i.test(String(actorInput.niche || ''));\n    actorInput.showRankNumber = !isMusic;\n  }\n} else {\n  setIfNum('discoverCount', cfg.discoverCount || 5);\n  actorInput.preset = cfg.preset || 'viral_facts_multishot';\n  actorInput.captionEnabled = cfg.captionEnabled !== false;\n  setIfNum('captionVerticalOffset', cfg.captionVerticalOffset);\n  setIfStr('ttsScene', cfg.ttsScene);\n  setIfStr('backsoundUrl', cfg.backsoundUrl);\n  if (cfg.backsoundUrl) setIfNum('backsoundVolume', cfg.backsoundVolume);\n  setIfStr('pexelsApiKey', cfg.pexelsApiKey);\n}\n\nconst deliveryVia = String(cfg.deliveryVia || 'actor_direct').trim().toLowerCase();\nconst isPreviewStage = stage === 'discover_only' || stage === 'analyze_only';\nif (!isPreviewStage && deliveryVia === 'actor_direct' && cfg.telegramBotToken && cfg.telegramChatId) {\n  actorInput.telegramBotToken = String(cfg.telegramBotToken).trim();\n  actorInput.telegramChatId = String(cfg.telegramChatId).trim();\n  actorInput.telegramDeliveryMode = cfg.telegramDeliveryMode || 'auto';\n}\n\nconst socialPublisher = String(cfg.socialPublisher || 'none').trim().toLowerCase();\n\nreturn [{\n  json: {\n    apifyToken: String(cfg.apifyToken || '').trim(),\n    telegramBotToken: String(cfg.telegramBotToken || '').trim(),\n    telegramChatId: String(cfg.telegramChatId || '').trim(),\n    actorSlug,\n    stage,\n    memoryMb,\n    timeoutSecs,\n    deliveryVia,\n    actorInput,\n    socialPublisher,\n    zernioApiKey: String(cfg.zernioApiKey || '').trim(),\n    zernioPlatforms: Array.isArray(cfg.zernioPlatforms) ? cfg.zernioPlatforms : [],\n    tebarApiKey: String(cfg.tebarApiKey || '').trim(),\n    tebarTargets: Array.isArray(cfg.tebarTargets) ? cfg.tebarTargets : [],\n    socialPublishNow: cfg.socialPublishNow !== false,\n    socialScheduledFor: String(cfg.socialScheduledFor || '').trim(),\n  },\n}];"
+      },
+      "id": "code-build-tg-payload",
+      "name": "2. Build Actor Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        180,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $json.telegramBotToken }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $json.telegramChatId, text: (($json.stage === 'discover_only' || $json.stage === 'analyze_only') ? ('🔍 Preview scan started (' + $json.stage + ')!\\nActor: ' + $json.actorSlug + '\\nNiche: ' + ($json.actorInput.niche || '-') + '\\nMode: ' + $json.actorInput.mode + '\\n\\nVerified live-action candidate links will arrive here in ~30–60s (no full render yet).') : ('🎬 Render started!\\nActor: ' + $json.actorSlug + '\\nPreset: ' + ($json.actorInput.preset || 'auto') + '\\nNiche: ' + ($json.actorInput.niche || '-') + '\\nMode: ' + $json.actorInput.mode + '\\n\\nYour finished 1080x1920 MP4 will arrive here right after QC (typical 3–18 min depending on video length).')) }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-tg-notify-start",
+      "name": "3. Notify Telegram: Started",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        280
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.apify.com/v2/acts/{{ $('2. Build Actor Payload').first().json.actorSlug }}/runs?token={{ $('2. Build Actor Payload').first().json.apifyToken }}&memory={{ $('2. Build Actor Payload').first().json.memoryMb }}&timeout={{ $('2. Build Actor Payload').first().json.timeoutSecs }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('2. Build Actor Payload').first().json.actorInput) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-start-apify-async",
+      "name": "4. Start Apify Run (Async)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20,
+        "unit": "seconds"
+      },
+      "id": "wait-poll-20s",
+      "name": "5. Wait 20s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/actor-runs/{{ $('4. Start Apify Run (Async)').first().json.data.id }}?token={{ $('2. Build Actor Payload').first().json.apifyToken }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-poll-status",
+      "name": "6. Check Apify Run Status",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = ($input.first().json || {}).data || {};\nconst status = String(d.status || 'UNKNOWN');\nconst isDone = ['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'].includes(status);\nconst isSucceeded = status === 'SUCCEEDED';\nreturn [{\n  json: {\n    runId: d.id || '',\n    actorId: d.actId || '',\n    datasetId: d.defaultDatasetId || '',\n    status,\n    statusMessage: d.statusMessage || '',\n    isDone,\n    isSucceeded,\n    computeUnits: Number(d.stats?.computeUnits || 0),\n    usageTotalUsd: Number(d.usageTotalUsd || 0),\n    consoleUrl: d.actId && d.id ? `https://console.apify.com/actors/${d.actId}/runs/${d.id}` : '',\n  },\n}];"
+      },
+      "id": "code-parse-status",
+      "name": "7. Parse Status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-done",
+              "leftValue": "={{ $json.isDone }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-run-finished",
+      "name": "8. Is Run Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1560,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-succeeded",
+              "leftValue": "={{ $json.isSucceeded }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-run-succeeded",
+      "name": "9. Did Render Succeed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1800,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('2. Build Actor Payload').first().json.telegramBotToken }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('2. Build Actor Payload').first().json.telegramChatId, text: '❌ Render failed (' + $json.status + ')\\nDetails: ' + ($json.statusMessage || 'Check Apify Console logs') + '\\nConsole: ' + $json.consoleUrl }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-tg-notify-failed",
+      "name": "Notify Telegram: Run Failed",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2040,
+        380
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.apify.com/v2/datasets/{{ $json.datasetId }}/items?token={{ $('2. Build Actor Payload').first().json.apifyToken }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "http-fetch-dataset",
+      "name": "10. Fetch Dataset Items",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2040,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-already-sent",
+              "leftValue": "={{ Boolean(($json.telegramDelivery && $json.telegramDelivery.sent) || $json.stage === 'discover_only' || $json.stage === 'analyze_only' || !$json.downloadUrl) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-already-sent-tg",
+      "name": "11. Already Sent by Actor?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2280,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const runInfo = $('7. Parse Status').first().json || {};\nconst cfg = $('2. Build Actor Payload').first().json || {};\nconst hasTg = Boolean(cfg.telegramBotToken && cfg.telegramChatId && !String(cfg.telegramBotToken).startsWith('PASTE_'));\n\nreturn $input.all().map((item) => {\n  const d = item.json || {};\n  if (d.stage === 'discover_only' || d.stage === 'analyze_only') {\n    const cands = Array.isArray(d.candidates) ? d.candidates : [];\n    const moments = Array.isArray(d.moments) ? d.moments : [];\n    const lines = [];\n    if (d.stage === 'discover_only') {\n      lines.push(`🔍 Preview Candidates Ready (${cands.length} verified live-action)`);\n      lines.push(`Niche: ${d.niche || cfg.actorInput?.niche || '-'} | Cost: $${Number(runInfo.usageTotalUsd || 0).toFixed(4)}`);\n      lines.push('');\n      for (let i = 0; i < Math.min(8, cands.length); i++) {\n        const c = cands[i] || {};\n        const dur = c.durationSec ? `${Math.round(c.durationSec)}s` : '';\n        const views = c.views ? `${Number(c.views).toLocaleString()} views` : '';\n        const meta = [c.creator, dur, views].filter(Boolean).join(' • ');\n        lines.push(`${i + 1}. ${String(c.title || 'Untitled').slice(0, 72)}`);\n        if (meta) lines.push(`   ${meta}`);\n        if (c.url) lines.push(`   ${c.url}`);\n      }\n      lines.push('');\n      lines.push('👉 Copy 1 URL above -> paste into videoUrls in Node 1 -> set stage to \"full\" -> Execute!');\n    } else {\n      lines.push(`🔍 Podcast Moments Ready (${moments.length} moments)`);\n      if (d.manifestUrl) lines.push(`manifestUrl: ${d.manifestUrl}`);\n      lines.push('');\n      for (let i = 0; i < Math.min(8, moments.length); i++) {\n        const m = moments[i] || {};\n        lines.push(`${i + 1}. ${m.title || m.hook || ('Moment #' + (i + 1))} (${m.start || 0}s–${m.end || 0}s)`);\n      }\n      lines.push('');\n      lines.push('👉 Set stage to \"render_selected\", paste manifestUrl + selectedMoments in advancedOverridesJson -> Execute!');\n    }\n    return {\n      json: {\n        stage: d.stage,\n        sendPreviewToTelegram: hasTg,\n        previewTelegramText: lines.join('\\n').slice(0, 3900),\n        candidatesCount: cands.length,\n        candidates: cands,\n        manifestUrl: d.manifestUrl || '',\n        sourcingStats: d.sourcingStats || null,\n        apifyCostUsd: runInfo.usageTotalUsd,\n        consoleUrl: runInfo.consoleUrl,\n      },\n    };\n  }\n  return {\n    json: {\n      deliveredVia: 'apify_direct_to_telegram',\n      sendPreviewToTelegram: false,\n      title: d.title,\n      durationSec: d.durationSec,\n      fileSizeMb: d.fileSizeMb,\n      qcPassed: d.qcPassed,\n      telegramMessageId: d.telegramDelivery?.messageId || null,\n      compressedForTelegram: Boolean(d.telegramDelivery?.compressed),\n      downloadUrl: d.downloadUrl,\n      usedSourceUrl: d.usedSourceUrl || (d.usedSourceUrls || [])[0] || '',\n      usedCreator: d.usedCreator || '',\n      apifyCostUsd: runInfo.usageTotalUsd,\n      consoleUrl: runInfo.consoleUrl,\n    },\n  };\n});"
+      },
+      "id": "code-done-direct",
+      "name": "Done (Delivered by Actor)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.downloadUrl }}",
+        "options": {
+          "timeout": 180000,
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "video"
+            }
+          }
+        }
+      },
+      "id": "http-download-mp4-fallback",
+      "name": "12. Download MP4 Binary (Fallback)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2540,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('2. Build Actor Payload').first().json.telegramBotToken }}/sendVideo",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('2. Build Actor Payload').first().json.telegramChatId }}"
+            },
+            {
+              "name": "supports_streaming",
+              "value": "true"
+            },
+            {
+              "name": "caption",
+              "value": "={{ (($json.title || 'Rendered Video') + '\\n\\n' + ($json.description || '') + '\\n\\n' + (($json.hashtags || []).join(' ')) + '\\n\\nHD MP4: ' + ($json.downloadUrl || '')).slice(0, 1020) }}"
+            },
+            {
+              "parameterType": "formBinaryData",
+              "name": "video",
+              "inputDataFieldName": "video"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "http-tg-sendvideo-fallback",
+      "name": "13. Upload MP4 to Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Optional: Full Auto Multi-Platform Publish (Zernio / Tebar)\n\n**OFF by default (`socialPublisher: \"none\"`).** To enable:\n1. Set `socialPublisher` box in Node 1 to `\"zernio\"` or `\"tebar\"`.\n2. Paste your credentials into `advancedOverridesJson`:\n\n**Zernio (2 free accounts at https://zernio.com):**\n`{\"zernioApiKey\":\"...\",\"zernioPlatforms\":[{\"platform\":\"youtube\",\"accountId\":\"acc_...\"}]}`\n\n**Tebar (https://publish.tebar.app):**\n`{\"tebarApiKey\":\"tb_live_...\",\"tebarTargets\":[{\"account_id\":\"a1_...\"}]}`",
+        "height": 340,
+        "width": 540,
+        "color": 6
+      },
+      "id": "note-social-publish",
+      "name": "Sticky Note — Optional Social Auto-Post",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        720
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-qc-passed",
+              "leftValue": "={{ Boolean($json.qcPassed && $json.downloadUrl) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "cond-social-enabled",
+              "leftValue": "={{ ['zernio', 'tebar'].includes($('2. Build Actor Payload').first().json.socialPublisher) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-should-social-publish",
+      "name": "14. Auto-Publish Social Enabled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2280,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('2. Build Actor Payload').first().json || {};\nconst runInfo = $('7. Parse Status').first().json || {};\nconst provider = cfg.socialPublisher;\nconst out = [];\n\nfor (const item of $input.all()) {\n  const v = item.json || {};\n  const title = String(v.title || 'New Short').trim();\n  const desc = String(v.description || '').trim();\n  const tags = Array.isArray(v.hashtags) ? v.hashtags.join(' ') : String(v.hashtags || '');\n  const caption = [title, desc, tags].filter(Boolean).join('\\n\\n').slice(0, 2200);\n  const videoUrl = String(v.downloadUrl || '').trim();\n  const idemp = `insidelabs-${runInfo.runId || Date.now()}-${out.length + 1}`;\n\n  if (provider === 'zernio') {\n    const body = {\n      content: caption,\n      mediaItems: [{ type: 'video', url: videoUrl }],\n      platforms: cfg.zernioPlatforms,\n    };\n    if (cfg.socialScheduledFor) {\n      body.scheduledFor = cfg.socialScheduledFor;\n    } else {\n      body.publishNow = cfg.socialPublishNow !== false;\n    }\n    out.push({\n      json: {\n        provider: 'zernio',\n        title,\n        url: 'https://zernio.com/api/v1/posts',\n        authHeader: `Bearer ${cfg.zernioApiKey}`,\n        idempotencyKey: idemp,\n        body,\n      },\n    });\n  } else if (provider === 'tebar') {\n    const body = {\n      content: caption,\n      media_urls: [videoUrl],\n      targets: cfg.tebarTargets,\n    };\n    if (cfg.socialScheduledFor) {\n      body.scheduled_at = cfg.socialScheduledFor;\n    }\n    out.push({\n      json: {\n        provider: 'tebar',\n        title,\n        url: 'https://api.tebar.app/v1/posts',\n        authHeader: `Bearer ${cfg.tebarApiKey}`,\n        idempotencyKey: idemp,\n        body,\n      },\n    });\n  }\n}\nreturn out;"
+      },
+      "id": "code-build-social-req",
+      "name": "15. Build Zernio / Tebar Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ $json.authHeader }}"
+            },
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.idempotencyKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 60000
+        }
+      },
+      "id": "http-social-publish",
+      "name": "16. Publish via Zernio / Tebar",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2780,
+        560
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('2. Build Actor Payload').first().json.telegramBotToken }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('2. Build Actor Payload').first().json.telegramChatId, text: '🚀 Auto-posted via ' + $('15. Build Zernio / Tebar Request').first().json.provider.toUpperCase() + '\\nTitle: ' + $('15. Build Zernio / Tebar Request').first().json.title + '\\nStatus: ' + JSON.stringify($json).slice(0, 300) }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-tg-social-done",
+      "name": "17. Notify Telegram: Social Posted",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3020,
+        560
+      ],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-send-preview-tg",
+              "leftValue": "={{ Boolean($json.sendPreviewToTelegram && $json.previewTelegramText) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-preview-stage",
+      "name": "Is Preview Stage?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2780,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('2. Build Actor Payload').first().json.telegramBotToken }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ chat_id: $('2. Build Actor Payload').first().json.telegramChatId, text: $json.previewTelegramText, disable_web_page_preview: true }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "http-tg-preview",
+      "name": "Notify Telegram: Preview Candidates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3020,
+        40
+      ],
+      "continueOnFail": true
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Test Now)": {
+      "main": [
+        [
+          {
+            "node": "1. Bot & Actor Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Bot & Actor Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Bot & Actor Config": {
+      "main": [
+        [
+          {
+            "node": "2. Build Actor Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Build Actor Payload": {
+      "main": [
+        [
+          {
+            "node": "3. Notify Telegram: Started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Notify Telegram: Started": {
+      "main": [
+        [
+          {
+            "node": "4. Start Apify Run (Async)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Start Apify Run (Async)": {
+      "main": [
+        [
+          {
+            "node": "5. Wait 20s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Wait 20s": {
+      "main": [
+        [
+          {
+            "node": "6. Check Apify Run Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "6. Check Apify Run Status": {
+      "main": [
+        [
+          {
+            "node": "7. Parse Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "7. Parse Status": {
+      "main": [
+        [
+          {
+            "node": "8. Is Run Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "8. Is Run Finished?": {
+      "main": [
+        [
+          {
+            "node": "9. Did Render Succeed?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5. Wait 20s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "9. Did Render Succeed?": {
+      "main": [
+        [
+          {
+            "node": "10. Fetch Dataset Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Telegram: Run Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "10. Fetch Dataset Items": {
+      "main": [
+        [
+          {
+            "node": "11. Already Sent by Actor?",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "14. Auto-Publish Social Enabled?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "11. Already Sent by Actor?": {
+      "main": [
+        [
+          {
+            "node": "Done (Delivered by Actor)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "12. Download MP4 Binary (Fallback)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "12. Download MP4 Binary (Fallback)": {
+      "main": [
+        [
+          {
+            "node": "13. Upload MP4 to Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "14. Auto-Publish Social Enabled?": {
+      "main": [
+        [
+          {
+            "node": "15. Build Zernio / Tebar Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "15. Build Zernio / Tebar Request": {
+      "main": [
+        [
+          {
+            "node": "16. Publish via Zernio / Tebar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "16. Publish via Zernio / Tebar": {
+      "main": [
+        [
+          {
+            "node": "17. Notify Telegram: Social Posted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done (Delivered by Actor)": {
+      "main": [
+        [
+          {
+            "node": "Is Preview Stage?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Preview Stage?": {
+      "main": [
+        [
+          {
+            "node": "Notify Telegram: Preview Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "name": "Inside Labs"
+    },
+    {
+      "name": "Telegram Bot"
+    },
+    {
+      "name": "YouTube Shorts"
+    },
+    {
+      "name": "Apify"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

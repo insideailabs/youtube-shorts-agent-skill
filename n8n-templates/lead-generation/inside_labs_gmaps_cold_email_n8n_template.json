@@ -1,0 +1,360 @@
+{
+  "name": "Inside Labs — Automated Google Maps + Deep 3-Layer Cold Email Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Inside Labs — Zero-Login B2B Cold Email Lead Pipeline\n\n**What this workflow does automatically:**\n1. Scrapes Google Maps businesses (34 fields + fast website emails) via **`insideai/google-maps-email-scraper`**\n2. Any business with a website but no email yet is automatically escalated to **`insideai/deep-website-email-extractor`** (3-Layer Anti-Bot + Contact/About/Team subpage crawler)\n3. Deduplicates, strips junk/noreply addresses, and appends **Instantly / Smartlead / Clay-ready** rows to **Google Sheets**\n\n### Quick 2-Minute Setup:\n1. Open the **`1. Set Search Config`** node and enter your `queries` (e.g. `[\"dental clinic in austin\", \"marketing agency in london\"]`) and your **Apify API Token** (get a free $5/mo account at https://apify.com/insideai)\n2. Connect your **Google Sheets** account in **`6. Append to Google Sheets`** and pick your spreadsheet\n3. Click **Test Workflow** (or turn on the **Weekly Schedule Trigger**)\n\nBuilt by **Inside Labs** — https://apify.com/insideai",
+        "height": 340,
+        "width": 540,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Sticky Note — Quick Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "trigger-manual",
+      "name": "Manual Trigger (Test Now)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -240,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "trigger-schedule",
+      "name": "Weekly Auto-Lead Trigger (Mon 8AM)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -240,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"apifyToken\": \"PASTE_YOUR_APIFY_API_TOKEN_HERE\",\n  \"queries\": [\n    \"specialty coffee shop in singapore\",\n    \"digital marketing agency in singapore\"\n  ],\n  \"maxDepth\": 2,\n  \"lang\": \"en\",\n  \"enableDeepWebsiteFallback\": true,\n  \"maxDeepFallbackDomains\": 20\n}",
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "1. Set Search Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        20,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/insideai~google-maps-email-scraper/run-sync-get-dataset-items?timeout=300",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.apifyToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"queries\": {{ JSON.stringify($json.queries) }},\n  \"maxDepth\": {{ $json.maxDepth || 2 }},\n  \"lang\": \"{{ $json.lang || 'en' }}\",\n  \"extractEmails\": true\n}",
+        "options": {
+          "timeout": 330000
+        }
+      },
+      "id": "node-apify-gmaps",
+      "name": "2. Apify — Google Maps Email Scraper",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Split Stage 1 Google Maps items into:\n// - readyLeads: already have >=1 clean business email\n// - missingWebsites: have a website URL but 0 emails yet (escalate to Stage 2 Deep Website Email Extractor)\nconst cfg = $('1. Set Search Config').first().json;\nconst rows = $input.all().map(i => i.json);\n\nconst readyLeads = [];\nconst missingMap = new Map();\n\nfor (const r of rows) {\n  let emailArr = [];\n  if (Array.isArray(r.emailList) && r.emailList.length) {\n    emailArr = r.emailList;\n  } else if (typeof r.emailList === 'string' && r.emailList.startsWith('[')) {\n    try { emailArr = JSON.parse(r.emailList); } catch (e) {}\n  }\n  if (!emailArr.length && typeof r.emails === 'string' && r.emails.includes('@')) {\n    emailArr = r.emails.split(/[,;\\s]+/).filter(x => x.includes('@'));\n  }\n\n  const cleanEmails = [...new Set(emailArr.map(e => String(e).trim().toLowerCase()).filter(e => e.includes('@') && !e.startsWith('noreply') && !e.startsWith('no-reply')))];\n\n  if (cleanEmails.length > 0) {\n    readyLeads.push({ ...r, _cleanEmails: cleanEmails, _enrichmentSource: 'Stage 1: Google Maps Scraper' });\n  } else if (cfg.enableDeepWebsiteFallback && r.website && /^https?:\\/\\//i.test(r.website)) {\n    if (missingMap.size < (cfg.maxDeepFallbackDomains || 20)) {\n      missingMap.set(r.website.trim(), r);\n    }\n  }\n}\n\nreturn [{\n  json: {\n    apifyToken: cfg.apifyToken,\n    readyLeads,\n    missingRecords: Array.from(missingMap.values()),\n    missingUrls: Array.from(missingMap.keys()),\n    hasMissingUrls: missingMap.size > 0\n  }\n}];"
+      },
+      "id": "node-split-check",
+      "name": "3. Separate Found vs Missing Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-missing-urls",
+              "leftValue": "={{ $json.hasMissingUrls }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-if-enrich",
+      "name": "Needs Deep 3-Layer Enrichment?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        800,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/insideai~deep-website-email-extractor/run-sync-get-dataset-items?timeout=300",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.apifyToken }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"urls\": {{ JSON.stringify($json.missingUrls) }},\n  \"mode\": \"auto\",\n  \"followSubpages\": true,\n  \"maxSubpages\": 3,\n  \"onlyWithEmails\": true\n}",
+        "options": {
+          "timeout": 330000
+        }
+      },
+      "id": "node-apify-deepweb",
+      "name": "4. Apify — Deep Website Email Extractor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge Stage 1 leads + Stage 2 deep-enriched leads into clean, deduplicated Cold Email rows\nconst splitData = $('3. Separate Found vs Missing Emails').first().json;\nconst readyLeads = splitData.readyLeads || [];\nconst missingRecords = splitData.missingRecords || [];\n\n// Build lookup of Stage 2 results if branch ran\nconst deepByUrl = new Map();\nfor (const item of $input.all()) {\n  const j = item.json || {};\n  if (j.url && Array.isArray(j.emails) && j.emails.length) {\n    deepByUrl.set(String(j.url).trim().replace(/\\/$/, '').toLowerCase(), j.emails);\n  }\n}\n\nconst combined = [...readyLeads];\nfor (const rec of missingRecords) {\n  const key = String(rec.website || '').trim().replace(/\\/$/, '').toLowerCase();\n  const found = deepByUrl.get(key);\n  if (found && found.length) {\n    combined.push({\n      ...rec,\n      _cleanEmails: found.map(e => String(e).trim().toLowerCase()),\n      _enrichmentSource: 'Stage 2: Deep 3-Layer Website Extractor'\n    });\n  }\n}\n\nconst seenEmails = new Set();\nconst out = [];\n\nfor (const lead of combined) {\n  for (const email of (lead._cleanEmails || [])) {\n    if (!email || seenEmails.has(email)) continue;\n    seenEmails.add(email);\n    const ratingNum = lead.review_rating ? Number(lead.review_rating).toFixed(1) : '';\n    out.push({\n      json: {\n        email,\n        company_name: lead.title || '',\n        category: lead.category || '',\n        website: lead.website || '',\n        phone: lead.phone || '',\n        rating: ratingNum,\n        reviews: lead.review_count || '',\n        address: lead.address || '',\n        google_maps_url: lead.link || '',\n        source_stage: lead._enrichmentSource || 'Google Maps',\n        scraped_at: new Date().toISOString()\n      }\n    });\n  }\n}\n\nreturn out;"
+      },
+      "id": "node-format-cold-email",
+      "name": "5. Deduplicate & Format for Cold Email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Leads",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "node-gsheets",
+      "name": "6. Append to Google Sheets (Instantly / Smartlead Ready)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1620,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Optional Next Step — Cold Email Push\nConnect the output of **`5. Deduplicate & Format for Cold Email`** directly to:\n- **ZeroBounce / MillionVerifier** (recommended before bulk outreach)\n- **Instantly.ai / Smartlead / HubSpot / Clay** via HTTP Request\n\nAll 13 Inside Labs zero-login Actors: https://apify.com/insideai",
+        "height": 200,
+        "width": 380,
+        "color": 6
+      },
+      "id": "note-outreach",
+      "name": "Sticky Note — Cold Email Integration",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        20
+      ]
+    }
+  ],
+  "connections": {
+    "Manual Trigger (Test Now)": {
+      "main": [
+        [
+          {
+            "node": "1. Set Search Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Weekly Auto-Lead Trigger (Mon 8AM)": {
+      "main": [
+        [
+          {
+            "node": "1. Set Search Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Set Search Config": {
+      "main": [
+        [
+          {
+            "node": "2. Apify — Google Maps Email Scraper",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Apify — Google Maps Email Scraper": {
+      "main": [
+        [
+          {
+            "node": "3. Separate Found vs Missing Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Separate Found vs Missing Emails": {
+      "main": [
+        [
+          {
+            "node": "Needs Deep 3-Layer Enrichment?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Deep 3-Layer Enrichment?": {
+      "main": [
+        [
+          {
+            "node": "4. Apify — Deep Website Email Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "5. Deduplicate & Format for Cold Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Apify — Deep Website Email Extractor": {
+      "main": [
+        [
+          {
+            "node": "5. Deduplicate & Format for Cold Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "5. Deduplicate & Format for Cold Email": {
+      "main": [
+        [
+          {
+            "node": "6. Append to Google Sheets (Instantly / Smartlead Ready)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "inside-labs-gmaps-cold-email-v1",
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "instanceId": "inside-labs-apify-template"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "Inside Labs"
+    },
+    {
+      "name": "Apify"
+    },
+    {
+      "name": "Lead Generation"
+    },
+    {
+      "name": "Cold Email"
+    }
+  ]
+}
