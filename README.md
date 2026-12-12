@@ -5,15 +5,53 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Telegram Community](https://img.shields.io/badge/Telegram-Join_Community-26A5E4?style=flat-square)](https://t.me/insidelabs)
 
-Official open-source **n8n workflow templates**, **AI Agent Skills (`SKILL.md`)**, and **MCP configurations** built by **[Inside Labs](https://insideai.online)**.
+Official open-source **AI Agent Skills (`SKILL.md`)**, **official MCP configurations**, and **n8n workflow templates** built by **[Inside Labs](https://insideai.online)** covering **both**:
 
-Start testing for **$0** using [Apify's recurring $5/month free starter credit](https://apify.com/insideai) and a free [Google AI Studio Gemini API key](https://aistudio.google.com/apikey) — zero social account logins, zero cookies, and zero ban risk.
+1. **AI Video Automation (3 Live Actors `#14`–`#16`):** Real 1080×1920 vertical Shorts, Podcast Clips, and chorus-synced Music / Top-N Compilations (not text-only advice — renders finished MP4 videos automatically).
+2. **B2B & Social Lead Generation (13 Live No-Login Actors `#1`–`#13`):** Verified business emails & social insights from Google Maps, Websites, LinkedIn, TikTok, Instagram, YouTube, Facebook, and X — zero account login risk.
+
+Start testing for **$0** using [Apify's recurring $5/month free starter credit](https://apify.com/insideai) and a free [Google AI Studio Gemini API key](https://aistudio.google.com/apikey).
+
+---
+
+## 1-Step Install (Claude Code, Hermes & OpenClaw)
+
+### Option 1 — Paste Into Claude / Hermes Chat
+```text
+https://github.com/insideailabs/inside-labs-automation-templates
+
+Install both Inside Labs skills (inside-labs-yt-creator and inside-labs-b2b-leads), then run check-env.
+```
+
+### Option 2 — Install as a Claude Code Plugin (`.claude-plugin/`)
+```text
+/plugin marketplace add insideailabs/inside-labs-automation-templates
+/plugin install inside-labs-automation
+```
+
+### Option 3 — Manual Clone (Hermes / Claude Code / OpenClaw)
+```bash
+git clone https://github.com/insideailabs/inside-labs-automation-templates.git
+cp -r inside-labs-automation-templates/skills/* ~/.claude/skills/
+# For Hermes Agent:
+cp -r inside-labs-automation-templates/skills/* ~/.hermes/skills/
+```
+
+> Prefer 1-click `.zip` downloads? Grab every pack directly at **[https://insideai.online/templates](https://insideai.online/templates)**.
 
 ---
 
 ## What's Inside This Repository
 
-### 1. Free n8n Workflows (`n8n-templates/`)
+### 1. Free AI Agent Skills & MCP Packs (`skills/`)
+Both skills are **100% free & MIT-licensed**:
+
+| Skill / MCP Pack | Works With | What It Automates | Folder |
+|---|---|---|---|
+| **B2B Lead & Social Finder Skill + MCP (`inside-labs-b2b-leads`)** | Claude · Cursor · Hermes · MCP | Control all **13 live no-login B2B & Social Lead Actors (`#1`–`#13`)** from chat, export Excel-ready CSVs, or paste [`mcp_config.json`](skills/inside-labs-b2b-leads/mcp_config.json) straight into Claude Desktop / Cursor. | [`skills/inside-labs-b2b-leads/`](skills/inside-labs-b2b-leads/) |
+| **AI Video Creator Skill (`inside-labs-yt-creator`)** | Claude Code · Hermes · OpenClaw | Interactive onboarding, duplicate-free footage sourcing, raw-clip previews, and automated 1080×1920 MP4 rendering across all **3 live Video Actors (`#14`, `#15`, `#16`)**. | [`skills/inside-labs-yt-creator/`](skills/inside-labs-yt-creator/) |
+
+### 2. Free n8n Workflows (`n8n-templates/`)
 All workflows use **100% built-in core n8n nodes** (no custom community plugins needed) and work on both **n8n Cloud** (14-day free trial) and **self-hosted n8n**.
 
 | Workflow | Category | What It Does | File |
@@ -21,16 +59,6 @@ All workflows use **100% built-in core n8n nodes** (no custom community plugins 
 | **AI Shorts, Podcast & Top-N Video Bot** | Video Automation | Turns topics, links, or long podcasts into vertical 1080×1920 videos delivered to Telegram, with raw-clip previews and optional auto-posting via Zernio or Tebar. | [`inside_labs_telegram_shorts_bot_n8n_template.json`](n8n-templates/video-automation/inside_labs_telegram_shorts_bot_n8n_template.json) |
 | **All-in-One Lead & Social Finder (#1–#13 → Telegram CSV)** | Lead Generation | Runs any of Inside Labs' 13 no-login Apify lead & social tools from one workflow and sends an Excel-ready CSV file straight to Telegram. | [`inside_labs_universal_lead_scraper_n8n_template.json`](n8n-templates/lead-generation/inside_labs_universal_lead_scraper_n8n_template.json) |
 | **Google Maps + Website Email → Google Sheets** | Lead Generation | Finds local businesses on Google Maps, scans their websites for verified emails, deduplicates, and writes clean rows directly to Google Sheets. | [`inside_labs_gmaps_cold_email_n8n_template.json`](n8n-templates/lead-generation/inside_labs_gmaps_cold_email_n8n_template.json) |
-
-### 2. Free AI Agent Skills & MCP Packs (`agent-skills/`)
-Works with **Claude Desktop**, **Claude Code**, **Cursor**, **Hermes Agent**, **OpenClaw**, and **Codex**.
-
-| Skill / MCP Pack | Works With | What It Automates | Folder |
-|---|---|---|---|
-| **AI Video Creator Skill (`inside-labs-yt-creator`)** | Claude Code · Hermes · OpenClaw | Interactive onboarding, duplicate-free footage sourcing, raw-clip previews, and automated rendering across all 3 Inside Labs Video Actors (`#14`, `#15`, `#16`). | [`agent-skills/inside-labs-yt-creator/`](agent-skills/inside-labs-yt-creator/) |
-| **B2B Lead & Social Finder Skill + MCP (`inside-labs-b2b-leads`)** | Claude · Cursor · Hermes · MCP | Control all 13 live no-login Lead & Social Actors (`#1`–`#13`) from chat or paste [`mcp_config.json`](agent-skills/inside-labs-b2b-leads/mcp_config.json) straight into Claude Desktop / Cursor. | [`agent-skills/inside-labs-b2b-leads/`](agent-skills/inside-labs-b2b-leads/) |
-
-> Prefer 1-click `.zip` downloads? Grab every pack directly at **[https://insideai.online/templates](https://insideai.online/templates)**.
 
 ---
 
@@ -49,16 +77,9 @@ Click any link below to watch real 1080×1920 vertical outputs produced by our c
 
 ---
 
-## Quick Start (2 Minutes)
+## Connect B2B Lead Tools Directly via MCP (Claude Desktop / Cursor / Windsurf)
 
-### Option A — Run in n8n (No Coding)
-1. Open [n8n Cloud](https://n8n.io) (14-day free trial) or your local self-hosted n8n instance.
-2. Click **Import from File** and upload any `.json` file from `n8n-templates/`.
-3. Double-click **Node 1** and paste your free [Apify API Token](https://apify.com/insideai) (`$5/mo` starter credit) — plus your free [Gemini API Key](https://aistudio.google.com/apikey) if running video templates.
-4. Click **Execute Workflow** to test immediately, or enable the schedule trigger for daily runs.
-
-### Option B — Connect via MCP (Claude Desktop / Cursor / Windsurf)
-Paste [`agent-skills/inside-labs-b2b-leads/mcp_config.json`](agent-skills/inside-labs-b2b-leads/mcp_config.json) into your MCP settings and replace `YOUR_APIFY_API_TOKEN` with your Apify token:
+Paste [`skills/inside-labs-b2b-leads/mcp_config.json`](skills/inside-labs-b2b-leads/mcp_config.json) into your MCP settings and replace `YOUR_APIFY_API_TOKEN` with your free Apify token:
 
 ```json
 {
@@ -72,11 +93,6 @@ Paste [`agent-skills/inside-labs-b2b-leads/mcp_config.json`](agent-skills/inside
   }
 }
 ```
-
-### Option C — Install as an AI Agent Skill (Hermes / Claude Code / OpenClaw)
-1. Copy either folder inside `agent-skills/` into your agent's skills directory (for example `~/.hermes/skills/` or `.claude/skills/`).
-2. Add `APIFY_API_TOKEN` (and `GEMINI_API_KEY` for video creation) to your local `.env` file.
-3. Chat naturally: *"Find 25 dental clinics in Austin with verified emails and save to CSV"* or *"Let's set up my Inside Labs YouTube channel"*.
 
 ---
 
