@@ -1,24 +1,23 @@
 {
-  "name": "inside-labs-automation",
-  "description": "Two production AI Agent skills from Inside Labs: (1) inside-labs-yt-creator to produce real 1080x1920 vertical Shorts, Podcast Clips, and chorus-synced Music/Top-N Compilations across Actors #14-#16, and (2) inside-labs-b2b-leads to run all 13 live no-login Google Maps, Website Email, LinkedIn, TikTok, Instagram, YouTube, Facebook & X lead finders with CSV export.",
+  "name": "youtube-shorts-agent",
+  "description": "Free AI Video Creator agent skill from Inside Labs: turns any niche, topic, link, or long podcast into finished 1080x1920 vertical Shorts, Podcast Clips, chorus-synced Music Covers, and Top-N Countdowns via 3 live Apify Cloud Video Actors (#14-#16).",
   "version": "1.0.0",
   "author": {
     "name": "Inside Labs",
     "url": "https://insideai.online"
   },
   "homepage": "https://insideai.online/templates",
-  "repository": "https://github.com/insideailabs/inside-labs-automation-templates",
+  "repository": "https://github.com/insideailabs/youtube-shorts-agent-skill",
   "license": "MIT",
   "keywords": [
     "youtube-shorts",
     "video-automation",
     "podcast-clips",
-    "lead-generation",
-    "email-finder",
-    "apify",
-    "mcp",
-    "n8n",
+    "ai-video",
+    "faceless-youtube",
     "claude-code",
-    "hermes"
+    "hermes",
+    "n8n",
+    "apify"
   ]
 }

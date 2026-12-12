@@ -1,15 +1,15 @@
 {
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
-  "name": "inside-labs-automation-templates",
-  "description": "Official Inside Labs AI Agent skill pack for automated vertical video production (#14-#16) and 13 no-login B2B & social lead finders (#1-#13).",
+  "name": "youtube-shorts-agent-skill",
+  "description": "Free AI agent skill & n8n video bot for automated 1080x1920 YouTube Shorts, Podcast Clips, Music Covers, and Top-N Countdowns.",
   "owner": {
     "name": "Inside Labs",
     "url": "https://insideai.online"
   },
   "plugins": [
     {
-      "name": "inside-labs-automation",
-      "description": "Install both Inside Labs AI skills in one command: automated AI Video Creator (Shorts, Podcast Clips, Top-N & Music Covers) + 13 No-Login B2B & Social Lead Finders with CSV export.",
+      "name": "youtube-shorts-agent",
+      "description": "Autonomous AI Video Creator skill for Claude Code, Hermes, and OpenClaw — sources clean live-action footage, previews raw clips, and renders finished 1080x1920 MP4s with voiceover and synced karaoke captions.",
       "source": "./",
       "category": "productivity",
       "homepage": "https://insideai.online/templates"
